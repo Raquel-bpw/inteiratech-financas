@@ -3162,7 +3162,7 @@ function abrirAba(pg){const b=[...document.querySelectorAll('.menu-item')].find(
 /* REGRA CONTABIL: titulo (previsto) = data de VENCIMENTO (competencia) · movimento do extrato = data do extrato (caixa).
    Usar dataRef(l) em TODO filtro, agrupamento, ordenacao e comparacao com hoje. Emissao nunca e criterio de periodo. */
 /* ===== VERSAO DO PAINEL — para saber, sem adivinhar, se a tela esta atualizada ===== */
-const APP_VERSAO='2026-11-25.1';
+const APP_VERSAO='2026-12-08.1';
 function _marcaVersao(){try{
  /* versao no CABECALHO, ao lado do status da nuvem — fica visivel sem procurar */
  var bar=document.querySelector('.tb-acoes');var d=document.getElementById('appVersaoTag');
@@ -5910,11 +5910,19 @@ function abrirServico(sid){const ss=dados().servicos||[];const s=sid?ss.find(x=>
   /* Serviço é sempre coisa que a empresa VENDE: só categorias de RECEITA,
      agrupadas pelo grupo em maiúscula e em ordem alfabética dentro dele. */
   const catOpts=montarCatOpts('receita',(s&&s.categoria)||'','— escolha a categoria —');
+  /* Lista de servicos PAI. Perdida na refatoracao de 02/10 (o template usava paiOpts
+     sem declarar, e o modal nao abria). Exclui o proprio servico e, se ele ja tem
+     filhos, nao deixa escolher pai — o catalogo tem dois niveis. */
+  const _temFilhos=sid?ss.some(function(x){return x.pai===sid;}):false;
+  const _pais=_temFilhos?[]:ss.filter(function(x){return !x.pai&&x.id!==sid;})
+    .sort(function(a,b){return semAc(String(a.nome||'')).localeCompare(semAc(String(b.nome||'')),'pt-BR');});
+  const paiOpts='<option value="">— nenhum (este é um serviço pai) —</option>'
+    +_pais.map(function(x){return '<option value="'+esc(x.id)+'"'+((s&&s.pai===x.id)?' selected':'')+'>'+esc(x.nome)+'</option>';}).join('');
   document.getElementById('modalConteudo').innerHTML=`<h3>${s?'Editar serviço':'Novo serviço'}</h3><div class="form-grid">
     <div style="grid-column:span 4"><label>Nome do serviço / produto</label><input id="sNome" placeholder="Ex: BERA (com sedação)" value="${v('nome')}"></div>
     <div style="grid-column:span 2"><label>Tipo</label><select id="sTipo"><option${s&&s.tipo==='Serviço'?' selected':''}>Serviço</option><option${s&&s.tipo==='Produto'?' selected':''}>Produto</option><option${s&&s.tipo==='Aparelho'?' selected':''}>Aparelho</option></select></div>
     <div style="grid-column:span 3"><label>Categoria (plano de contas)</label><select id="sCat">${catOpts}</select></div>
-    <div style="grid-column:span 3"><label>Serviço pai (opcional)</label><select id="sPai">${paiOpts}</select></div>
+    <div style="grid-column:span 3"><label>Serviço pai (opcional)</label><select id="sPai"${_temFilhos?' disabled':''}>${paiOpts}</select>${_temFilhos?'<div class="mini" style="margin-top:3px">Este serviço já agrupa outros, então ele mesmo não pode ter um pai.</div>':''}</div>
     </div><div class="modal-acoes"><button class="btn sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="salvarServico()">Salvar serviço</button></div>`;
   document.getElementById('modalBg').classList.add('show');}
 function salvarServico(){const g=i=>{const e=document.getElementById(i);return e?e.value.trim():'';};const nome=g('sNome');if(!nome){alert('Informe o nome do serviço.');return;}dados().servicos=dados().servicos||[];const sid=window._editServId;const rec={nome,tipo:g('sTipo'),categoria:g('sCat'),pai:g('sPai')};
